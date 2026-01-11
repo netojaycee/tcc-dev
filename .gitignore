@@ -10,6 +10,10 @@
 !.yarn/releases
 !.yarn/versions
 
+/prisma/client
+note.txt
+printful-product-362300967.json
+
 # testing
 /coverage
 
@@ -39,3 +43,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/app/generated/prisma

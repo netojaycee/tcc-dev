@@ -1,0 +1,99 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "./client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  firstName String?
+  lastName  String?
+  password  String?
+  role      Role     @default(user)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cartItems CartItem[]
+  orders    Order[]
+}
+
+model CartItem {
+  id String @id @default(cuid())
+
+  // Who owns this item
+  userId    String? // null for guests
+  sessionId String? // for guests (temporary identifier)
+
+  // Product details
+  productId String // Printful product template ID
+  variantId String // specific size/color variant from Printful
+  quantity  Int    @default(1)
+
+  // Customizations (very important!)
+  customData Json? // { print_areas: { front: { texts: [...], images: [{url, x, y, width, rotate}] } } }
+
+  // For display & price calculation
+  priceAtAdd Float // snapshot of price when added (to handle price changes)
+  addedAt    DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId, variantId, customData]) // prevent exact duplicates
+  @@unique([sessionId, productId, variantId, customData])
+  @@index([userId])
+  @@index([sessionId])
+}
+
+model Product {
+  id           String   @id @default(cuid())
+  printfulId   String   @unique
+  externalId   String?  // Printful external_id
+  name         String
+  description  String?
+  basePrice    Float
+  variants     Json?    // array of {id, size, color, price}
+  mainImage    String?
+  thumbnailUrl String?  // Printful thumbnail_url
+  gallery      String[]
+  type         String?
+  brand        String?
+  isIgnored    Boolean? // Printful is_ignored
+  syncedCount  Int?     // Printful synced
+  variantCount Int?     // Printful variants
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Order {
+  id              String   @id @default(cuid())
+  userId          String?
+  guestEmail      String?
+  printfulOrderId String?
+  stripeId        String?
+  status          String // "pending", "paid", "shipped", etc.
+  total           Float
+  shippingAddress Json
+  items           Json // array of cart-like items
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id])
+}
+
+enum Role {
+  user
+  admin
+}
